@@ -124,7 +124,7 @@ const APP=true;
 const $=i=>document.getElementById(i),pick=a=>a[Math.random()*a.length|0],cap=s=>s[0].toUpperCase()+s.slice(1);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('st-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('st-'+k,JSON.stringify(v))}catch{}}};
 const S=Object.assign({mins:120,voice:'buttery',rate:'0.8',pace:'1',nar:'bf_emma',reg:'any',bed:'sea',lbed:'radio',vol:40,talk:'bulletin'},store.get('set',{}));
-const SIZE={"bulletin": [2135, 8564096, ["bf_isabella"]], "count": [4631, 18544736, ["duo"]], "election": [8857, 35452256, ["bf_isabella"]], "scores": [1115, 4482656, ["bm_lewis"]], "market": [809, 3256928, ["bf_emma"]], "harbour": [993, 3989024, ["bm_george"]], "canal": [738, 2972000, ["bm_lewis"]], "train": [828, 3332864, ["bf_emma"]], "boat": [807, 3250688, ["bm_george"]], "clouds": [884, 3557312, ["bf_isabella"]], "museum": [951, 3824864, ["bf_emma"]]};
+const SIZE={"bulletin": [2105, 8440952, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "count": [4631, 18544736, ["duo"]], "election": [8857, 35452256, ["bf_isabella"]], "scores": [1115, 4482656, ["bm_lewis"]], "market": [809, 3256928, ["bf_emma"]], "harbour": [978, 3933416, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "canal": [754, 3037040, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "train": [847, 3408152, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "boat": [799, 3216776, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "clouds": [861, 3464576, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "museum": [968, 3892592, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]]};
 const last=S.talk,keep=()=>store.set('set',S);
 /* ---------- the painting ---------- */
 let pw=0;

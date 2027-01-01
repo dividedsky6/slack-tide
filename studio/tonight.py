@@ -3,7 +3,7 @@
   python3 studio/tonight.py scores record.json     record.json = {"date":"2026-12-31","games":[...],"src":[...]}
   python3 studio/tonight.py market record.json     record.json = {"date":"2026-12-31","spx":{"c":..,"p":..,"y":..},"dow":..,"ndq":..,"rut":..}
 It adds the night to p/<talk>/ in all four voices, drops the oldest (4 nights of scores, 10 trading days are kept),
-updates the sizes in index.html, and writes one voice's copy for the Slack Tide page in Claude as /tmp/slack-tide-db/*.json
+updates the sizes in index.html, and writes one voice's copy for the Slack Tide page in Claude as slack-tide-db/*.json in the current folder
 (each file is one database document: save it at tape/<file name without .json>, the numbered pieces first and the head last)."""
 import sys,os,json,re,hashlib,subprocess,base64,datetime,numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(HERE);sys.path.insert(0,HERE)
@@ -14,10 +14,9 @@ from voice import say,loosen,VO,SR
 KEEP={'scores':4,'market':10}[talk];K=1.25 if talk=='scores' else 1.3
 def cap(t):
   t=re.sub(r'\b([A-Z])((?: [A-Z]\b)+)',lambda m:m.group(0).replace(' ',''),t);return t.replace('The S and P five hundred','The S&P 500').replace('Russell two thousand','Russell 2000').replace('You Conn','UConn').replace('Relia Quest','ReliaQuest')
-names=['bf_emma','bf_isabella','bm_george','bm_lewis'];tonight=names[datetime.date.fromisoformat(date).toordinal()%4]
+names=[v for v in('bf_emma','bf_isabella','bm_george','bm_lewis') if os.path.exists(f'{ROOT}/p/{talk}/{v}.json')];tonight=names[datetime.date.fromisoformat(date).toordinal()%len(names)]
 for v in names:
   m=f'{ROOT}/p/{talk}/{v}.json'
-  if not os.path.exists(m):continue
   bits=[np.zeros(SR//2,np.float32)];n=SR//2;c=[]
   for x in items:
     a=loosen(say(x[1],v),K);z=np.zeros(int(x[2]*1.3*SR),np.float32);c.append([round(n/SR,2),cap(x[1])]);bits+=[a,z];n+=len(a)+len(z)
@@ -30,7 +29,7 @@ for v in names:
     if x['f']!=f and os.path.exists(p):os.remove(p)
   json.dump(first+N[:KEEP]+tail,open(m,'w'),ensure_ascii=False,separators=(',',':'))
   if v==tonight:
-    d='/tmp/slack-tide-db';os.makedirs(d,exist_ok=True)
+    d=os.path.join(os.getcwd(),'slack-tide-db');os.makedirs(d,exist_ok=True)
     for q in os.listdir(d):
       if q.startswith(talk):os.remove(f'{d}/{q}')
     i=f"{talk}-{datetime.date.fromisoformat(date).strftime('%a').lower()}";P=[mp3[k:k+165000] for k in range(0,len(mp3),165000)]
