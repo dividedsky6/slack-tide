@@ -124,7 +124,7 @@ const APP=true;
 const $=i=>document.getElementById(i),pick=a=>a[Math.random()*a.length|0],cap=s=>s[0].toUpperCase()+s.slice(1);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('st-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('st-'+k,JSON.stringify(v))}catch{}}};
 const S=Object.assign({mins:120,voice:'buttery',rate:'0.8',pace:'1',nar:'bf_emma',reg:'any',bed:'sea',lbed:'radio',vol:40,talk:'bulletin'},store.get('set',{}));
-const SIZE={"bulletin": [2135, 8564096, ["bf_isabella"]], "scores": [1115, 4482656, ["bm_lewis"]], "harbour": [993, 3989024, ["bm_george"]], "canal": [738, 2972000, ["bm_lewis"]], "train": [828, 3332864, ["bf_emma"]], "boat": [807, 3250688, ["bm_george"]], "clouds": [884, 3557312, ["bf_isabella"]], "museum": [951, 3824864, ["bf_emma"]]};
+const SIZE={"bulletin": [2135, 8564096, ["bf_isabella"]], "count": [4631, 18544736, ["duo"]], "scores": [1115, 4482656, ["bm_lewis"]], "market": [809, 3256928, ["bf_emma"]], "harbour": [993, 3989024, ["bm_george"]], "canal": [738, 2972000, ["bm_lewis"]], "train": [828, 3332864, ["bf_emma"]], "boat": [807, 3250688, ["bm_george"]], "clouds": [884, 3557312, ["bf_isabella"]], "museum": [951, 3824864, ["bf_emma"]]};
 const last=S.talk,keep=()=>store.set('set',S);
 /* ---------- the painting ---------- */
 let pw=0;
@@ -249,12 +249,12 @@ function drawTape(){const T=tape;if(!T?.c)return;const x=T.c[T.k],e=T.list[T.i],
   if(T.said!==e){T.said=e;try{navigator.mediaSession.metadata=new MediaMetadata({title:e.talk.name,artist:e.title.replace('~hello','Slack Tide'),album:'Slack Tide',artwork:APP?[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]:[]})}catch{}}}
 function ticker([n,p,m],id){if($('tick').hidden||shown===id)return;shown=id;const t=$('track'),e=document.createElement('span'),b=document.createElement('b');b.textContent=n;e.append(b,` ${p}, ${m.toLocaleString('en-GB')}`);t.append(e);while(t.children.length>9)t.firstChild.remove();
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches)t.animate([{transform:`translateX(${e.offsetWidth+30}px)`},{transform:'none'}],{duration:5000,easing:'cubic-bezier(.3,0,.3,1)'})}
-nar.ontimeupdate=()=>{const T=tape;if(!on||cur.text||!T?.url||nar.src!==T.url||T.end)return;let k=T.k;for(let j=0;j<T.c.length&&T.c[j][0]<=nar.currentTime+.05;j++)k=j;if(k!==T.k){T.k=k;if(until&&Date.now()>until)return finish();drawTape()}};
+nar.ontimeupdate=()=>{const T=tape;if(!on||cur.text||!T?.c||nar.src!==T.url||T.end)return;let k=T.k;for(let j=0;j<T.c.length&&T.c[j][0]<=nar.currentTime+.05;j++)k=j;if(k!==T.k){T.k=k;if(until&&Date.now()>until)return finish();drawTape()}};
 nar.onended=()=>{const T=tape;if(!on||cur.text||!T?.url||nar.src!==T.url)return;if(until&&Date.now()>until)return finish();
   if(T.list[T.i+1])return spin(T.i+1,0,run);T.end=true;$('say').textContent='';tell('That was the last of it. The sound goes on, turned down low.')};
 /* a phone call or another app can pause the recording underneath us */
 nar.onpause=()=>{if(on&&!paused&&tape?.url&&nar.src===tape.url&&!nar.ended&&!cur.text)setTimeout(()=>{if(on&&!paused&&nar.paused&&!nar.ended&&tape?.url===nar.src){paused=true;bedEl.pause();icon();tell('Paused')}},400)};
-function tapeSkip(n){const T=tape;if(!on||!T?.url)return tell('Press play when you’re ready.');const k=T.k+n;
+function tapeSkip(n){const T=tape;if(!on||!T?.url||!T.c)return tell('Press play when you’re ready.');const k=T.k+n;
   if(k>=0&&k<T.c.length&&!T.end){nar.currentTime=T.c[k][0]+.02;T.k=k;return drawTape()}
   const i=T.i+(n>0?1:-1);if(T.end)return n<0?spin(T.i,-1,++run):0;if(T.list[i])return spin(i,n<0?-1:0,++run)}
 function choose(t){cur=t;S.talk=t.id;keep();$('title').textContent=t.name;voices();$('bed').value=bedOf();$('from').hidden=$('tick').hidden=t.id!=='election';$('track').textContent='';shown='';

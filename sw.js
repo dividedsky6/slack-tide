@@ -1,4 +1,4 @@
-const V='shell-56bdd9ce',FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','fonts/serif-400.woff2','fonts/serif-700.woff2','fonts/sans-400.woff2','fonts/sans-700.woff2'];
+const V='shell-cb5c105f',FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','fonts/serif-400.woff2','fonts/serif-700.woff2','fonts/sans-400.woff2','fonts/sans-700.woff2'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==V&&n!=='tapes').map(n=>caches.delete(n)))).then(()=>clients.claim())));
 /* the page itself looks after the recordings; this only makes sure the app opens with no signal */
