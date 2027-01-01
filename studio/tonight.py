@@ -30,9 +30,10 @@ for v in names:
   json.dump(first+N[:KEEP]+tail,open(m,'w'),ensure_ascii=False,separators=(',',':'))
   if v==tonight:
     d=os.path.join(os.getcwd(),'slack-tide-db');os.makedirs(d,exist_ok=True)
-    for q in os.listdir(d):
-      if q.startswith(talk):os.remove(f'{d}/{q}')
-    i=f"{talk}-{datetime.date.fromisoformat(date).strftime('%a').lower()}";P=[mp3[k:k+165000] for k in range(0,len(mp3),165000)]
+    i=f"{talk}-{datetime.date.fromisoformat(date).strftime('%a').lower()}"
+    for q in os.listdir(d): # an earlier try at the same night; other nights stay
+      if q.startswith(i):os.remove(f'{d}/{q}')
+    P=[mp3[k:k+165000] for k in range(0,len(mp3),165000)]
     for k,b in enumerate(P):json.dump({'date':date,'b':base64.b64encode(b).decode()},open(f'{d}/{i}-{k}.json','w'))
     json.dump({'k':talk,'date':date,'t':title,'d':round(n/SR),'n':len(P),'c':c,'src':rec.get('src') if isinstance(rec.get('src'),list) else []},open(f'{d}/{i}.json','w'),ensure_ascii=False)
   print(v,title,round(n/SR/60,1),'min',flush=True)
