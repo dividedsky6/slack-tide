@@ -124,7 +124,7 @@ const APP=true;
 const $=i=>document.getElementById(i),pick=a=>a[Math.random()*a.length|0],cap=s=>s[0].toUpperCase()+s.slice(1);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('st-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('st-'+k,JSON.stringify(v))}catch{}}};
 const S=Object.assign({mins:120,voice:'buttery',rate:'0.8',pace:'1',nar:'bf_emma',reg:'any',bed:'sea',lbed:'radio',vol:40,talk:'bulletin'},store.get('set',{}));
-const SIZE={"bulletin": [2135, 8564096, ["bf_isabella"]], "count": [4631, 18544736, ["duo"]], "scores": [1115, 4482656, ["bm_lewis"]], "market": [809, 3256928, ["bf_emma"]], "harbour": [993, 3989024, ["bm_george"]], "canal": [738, 2972000, ["bm_lewis"]], "train": [828, 3332864, ["bf_emma"]], "boat": [807, 3250688, ["bm_george"]], "clouds": [884, 3557312, ["bf_isabella"]], "museum": [951, 3824864, ["bf_emma"]]};
+const SIZE={"bulletin": [2135, 8564096, ["bf_isabella"]], "count": [4631, 18544736, ["duo"]], "election": [8857, 35452256, ["bf_isabella"]], "scores": [1115, 4482656, ["bm_lewis"]], "market": [809, 3256928, ["bf_emma"]], "harbour": [993, 3989024, ["bm_george"]], "canal": [738, 2972000, ["bm_lewis"]], "train": [828, 3332864, ["bf_emma"]], "boat": [807, 3250688, ["bm_george"]], "clouds": [884, 3557312, ["bf_isabella"]], "museum": [951, 3824864, ["bf_emma"]]};
 const last=S.talk,keep=()=>store.set('set',S);
 /* ---------- the painting ---------- */
 let pw=0;
@@ -202,15 +202,17 @@ async function bytes(url,size,p){const r=await fetch(url);if(!r.ok)throw 0;const
 /* APP keeps recordings on the phone; the page in Claude reads them straight from the page */
 const shelf=()=>APP&&window.caches?caches.open('tapes').catch(()=>null):Promise.resolve(null);
 async function grab(url,size,p){const c=await shelf(),h=await c?.match(url).catch(()=>null);if(h)return h.blob();const b=await bytes(url,size,p);c?.put(url,new Response(b,{headers:{'content-type':'audio/mpeg'}})).catch(()=>{});return b}
+/* in Claude several chapters share one file, and each is a slice of it */
+const files=new Map();async function part(url,x,p){if(!x.o)return grab(url,x.b,p);if(!files.has(url)){const q=bytes(url,x.z,p);files.set(url,q);q.catch(()=>files.delete(url));if(files.size>3)files.delete(files.keys().next().value)}return(await files.get(url)).slice(x.o[0],x.o[0]+x.b,'audio/mpeg')}
 const maps={};
-async function map(id,v){const k=id+'/'+v,u=`p/${k}.json`;if(maps[k])return maps[k];const c=await shelf();
+async function map(id,v){if(!APP){maps[id]??=race(fetch(`p/${id}.json`),25000).then(r=>r.ok?r.json():Promise.reject()).catch(e=>{maps[id]=null;throw e});return(await maps[id])[v]}const k=id+'/'+v,u=`p/${k}.json`;if(maps[k])return maps[k];const c=await shelf();
   try{const r=await race(fetch(u),c?6000:20000);if(!r.ok)throw 0;c?.put(u,r.clone()).catch(()=>{});return maps[k]=await r.json()}
   catch(e){const h=await c?.match(u).catch(()=>null);if(h)return h.json();throw e}}
 const vox=t=>t.duo?['duo']:SIZE[t.id]?.[2]||NAR.map(n=>n[0]),voicesOf=t=>{const v=vox(t);return t.duo?v:S.nar==='turns'?v:[v.includes(S.nar)?S.nar:v[0]]};
 async function listOf(t){ // the chapters of one talk in the chosen voice, or in any voice already on the phone
   const vs=voicesOf(t);let M;
   try{M=await Promise.all(vs.map(v=>map(t.id,v)))}catch(e){if(!APP)throw e;M=null;for(const[v]of NAR){try{const c=await shelf(),h=await c.match(`p/${t.id}/${v}.json`);if(h){vs.splice(0,9,v);M=[await h.json()];break}}catch{}}if(!M)throw e}
-  const L=M[0].map((_,j)=>{const i=j%vs.length,x=M[i][j];return{j,v:vs[i],talk:t,title:x.t,d:x.d,b:x.b,key:x.k,src:x.src,url:`p/${t.id}/${vs[i]}/${x.f}`,load:async p=>({blob:await grab(`p/${t.id}/${vs[i]}/${x.f}`,x.b,p),c:x.c})}});
+  const L=M[0].map((_,j)=>{const i=j%vs.length,x=M[i][j];return{j,v:vs[i],talk:t,title:x.t,d:x.d,b:x.b,key:x.k,src:x.src,url:`p/${t.id}/${vs[i]}/${x.f}`,load:async p=>({blob:await part(`p/${t.id}/${vs[i]}/${x.f}`,x,p),c:x.c})}});
   return hooks.extra?await hooks.extra(t,L):L}
 const hooks={};
 
