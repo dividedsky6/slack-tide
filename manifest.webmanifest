@@ -1,0 +1,32 @@
+{
+ "name": "Slack Tide",
+ "short_name": "Slack Tide",
+ "description": "Hours of quiet talk to fall asleep to, read aloud over the sea, rain or a night train. A shipping forecast, a British election night, the late sports scores, a slow market report, and sleep stories, in four English voices.",
+ "id": "/slack-tide/",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#070d33",
+ "theme_color": "#0a1350",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

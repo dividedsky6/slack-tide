@@ -1,0 +1,374 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Slack Tide</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Hours of quiet talk to fall asleep to, read aloud over the sea, rain or a night train. A shipping forecast, a British election night, the late sports scores, a slow market report, and sleep stories, in four English voices.">
+<meta name="theme-color" content="#0a1350"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Slack Tide">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
+<meta property="og:title" content="Slack Tide"><meta property="og:description" content="Hours of quiet talk to fall asleep to, read aloud over the sea, rain or a night train. A shipping forecast, a British election night, the late sports scores, a slow market report, and sleep stories, in four English voices."><meta property="og:image" content="https://dividedsky6.github.io/slack-tide/icon-512.png">
+<style>@font-face{font-family:"Averia Serif Libre";src:url(fonts/serif-400.woff2) format("woff2");font-weight:400;font-display:swap}@font-face{font-family:"Averia Serif Libre";src:url(fonts/serif-700.woff2) format("woff2");font-weight:700;font-display:swap}@font-face{font-family:"Averia Sans Libre";src:url(fonts/sans-400.woff2) format("woff2");font-weight:400;font-display:swap}@font-face{font-family:"Averia Sans Libre";src:url(fonts/sans-700.woff2) format("woff2");font-weight:700;font-display:swap}:root{color-scheme:dark;--deep:#070d33;--sea:#0f1b5c;--line:#2c3f96;--ink:#d9e2ff;--soft:#a3b4ee;--moon:#f1f4ff;--claude-color:#d9e2ff;--claude-background:transparent}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--deep);color:var(--ink);font:17px/1.5 "Averia Sans Libre",Optima,sans-serif;overflow-x:clip}
+h1,h2,.say,.name{font-family:"Averia Serif Libre",Georgia,serif;font-weight:400}
+h2{font-size:25px;line-height:1.15;margin:0 0 6px}
+p{margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--moon);outline-offset:3px;border-radius:8px}
+.wrap{width:min(720px,100%);margin:auto;padding-inline:20px}
+.soft{color:var(--soft);font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#paint{position:absolute;inset:0 0 auto;width:100%;height:calc(640px + env(safe-area-inset-top));z-index:-1;background:linear-gradient(#0a1350,#3450b4 48%,#14246f 56%,var(--deep))}
+header{display:flex;align-items:center;gap:12px;padding-top:calc(16px + env(safe-area-inset-top))}
+header img{width:44px;height:44px;border-radius:50%;flex:none}
+h1{font-size:34px;line-height:1.05;margin:0;color:var(--moon);flex:1}
+.stage{height:calc(640px + env(safe-area-inset-top));display:flex;flex-direction:column}
+.now{margin-top:auto;padding-bottom:22px;text-align:center}
+.now h2{color:var(--moon);font-size:28px}
+.say{height:7.2em;overflow:auto;font-size:18px;line-height:1.45;margin:8px auto 0;max-width:34em;scrollbar-width:none}
+.say b{display:block;font-size:25px;font-weight:400;color:var(--moon);line-height:1.2;margin-bottom:4px}
+.keys{display:flex;justify-content:center;align-items:center;gap:26px;margin-top:12px}
+.keys button{width:52px;height:52px;border-radius:50%;display:grid;place-items:center}
+.keys svg{width:26px;fill:var(--ink)}
+.keys #play{width:78px;height:78px;background:var(--moon)}
+.keys #play svg{width:32px;fill:#142373}
+#tick{background:#0b1447;border-block:1px solid var(--line);overflow:hidden;margin-bottom:18px}
+#track{display:flex;justify-content:flex-end;gap:30px;padding:11px 20px;white-space:nowrap;font-size:15px;color:var(--soft);min-height:46px}
+#track span{flex:none}#track b{font-weight:700;color:var(--ink)}
+.set{padding-block:6px 34px}
+#from{margin-bottom:14px}#from label{font-size:15px;color:var(--soft)}
+.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--sea);border-radius:26px;padding:4px}
+.chips button{min-height:44px;border-radius:22px;padding:0;font-size:16px}
+.chips [aria-pressed=true]{background:#a9bbff;color:#0b1550}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.opts label{font-size:15px;color:var(--soft)}
+select{display:block;width:100%;min-height:46px;margin-top:4px;padding:0 12px;border:0;border-radius:14px;background:var(--sea);font-size:16px;color:var(--ink)}
+input[type=range]{display:block;width:100%;height:46px;margin:4px 0 0;accent-color:#a9bbff}
+#dark{width:100%;min-height:54px;margin-top:18px;border:1.5px solid var(--soft);border-radius:27px}
+.talks{background:#0b1447;padding-block:28px 32px}
+.row{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.row .go{flex:1;text-align:left;padding:15px 0;min-height:44px}
+.row .name{display:block;font:400 20px/1.25 "Averia Serif Libre",Georgia,serif}
+.row.on .name{color:#fff}
+.row.on .name::after{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--moon);margin-left:10px;vertical-align:middle}
+.row .del{min-width:72px;min-height:44px;color:var(--soft);font-size:15px;text-align:right}
+form{display:flex;gap:10px;margin:14px 0 24px}
+form input{flex:1;min-height:50px;border:0;border-radius:16px;background:#1a2a7c;padding:0 16px;font-size:16px}
+form input::placeholder{color:var(--soft)}
+form button,#find,.big{min-height:50px;border-radius:16px;background:#a9bbff;color:#0b1550;padding:0 20px;font-weight:700}
+.big{width:100%;margin:14px 0 6px}
+.rec{padding-block:32px calc(56px + env(safe-area-inset-bottom))}
+.rec a{display:block;padding:14px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+.rec a b{display:block;font:400 19px/1.3 "Averia Serif Libre",Georgia,serif;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+#find{margin-top:20px}
+.off{padding-block:32px 4px}.off .row>span{flex:1;padding:13px 0}
+.off .row button{min-width:104px;min-height:44px;border-radius:22px;background:var(--sea);font-size:16px;padding:0 14px}
+.off .row button.ok{background:none;color:var(--soft)}
+#black{position:fixed;inset:0;width:100%;background:#000;color:#26336f;z-index:9;display:grid;place-content:center;text-align:center;font-size:16px;border-radius:0}
+#black b{font:400 54px/1.2 "Averia Serif Libre",Georgia,serif}
+.hint{background:var(--sea);border-radius:18px;padding:14px 16px;margin-bottom:18px;font-size:16px}
+</style>
+<canvas id="paint" aria-hidden="true"></canvas>
+<div class="wrap stage">
+  <header><img src="icon-180.png" alt="" width="44" height="44"><h1>Slack Tide</h1></header>
+  <section class="now" aria-label="Now playing">
+    <h2 id="title">The shipping forecast</h2>
+    <p class="soft" id="status">Press play, then put the phone down.</p>
+    <p class="say" id="say" tabindex="0" aria-label="Words being read"></p>
+    <div class="keys">
+      <button id="back" aria-label="Back one passage"><svg viewBox="0 0 24 24"><path d="M11 5v14L2 12zM21 5v14l-9-7z"/></svg></button>
+      <button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="icon" d="M7 4l14 8-14 8z"/></svg></button>
+      <button id="fwd" aria-label="Forward one passage"><svg viewBox="0 0 24 24"><path d="M13 5v14l9-7zM3 5v14l9-7z"/></svg></button>
+    </div>
+  </section>
+</div>
+<div id="tick" hidden aria-hidden="true"><div id="track"></div></div>
+<section class="wrap set" aria-label="Settings">
+  <p class="hint" id="hint" hidden></p>
+  <div id="from" hidden><label>Begin in<select id="region"></select></label></div>
+  <p class="soft" id="src" hidden style="margin-bottom:14px"></p>
+  <div class="chips" id="timer" role="group" aria-label="Sleep timer"></div>
+  <p class="soft" id="ends" style="text-align:center;margin-top:8px"></p>
+  <div class="opts">
+    <label>Voice<select id="voice"></select></label>
+    <label>Pace<select id="rate"></select></label>
+    <label>Behind the voice<select id="bed"><option value="sea">Calm sea</option><option value="storm">Storm at sea</option><option value="rain">Rain</option><option value="train">Night train</option><option value="radio">Old wireless</option><option value="none">Nothing</option></select></label>
+    <label>Sound level<input type="range" id="vol" min="5" max="100"></label>
+  </div>
+  <button id="dark">Lights out</button>
+</section>
+<section class="talks"><div class="wrap">
+  
+  <h2>Tonight’s talks</h2>
+  <div id="list"></div>
+</div></section>
+<section class="off"><div class="wrap">
+  <h2>Keep for offline</h2>
+  <p class="soft" id="offabout"></p>
+  <button class="big" id="saveall">Save everything</button>
+  <p class="soft" id="offmsg" role="status" style="margin-top:10px"></p>
+  <div id="off"></div>
+</div></section>
+<section class="rec"><div class="wrap">
+  <h2>Real recordings</h2>
+  <p class="soft">These open in their own app or site.</p>
+  <div id="recs"></div>
+  
+  <p class="soft" style="margin-top:26px">The narrators are computer voices. Shipping weather, harbours, stations and stories are invented. Election results are real, from the general election of 4 July 2024, checked against the House of Commons Library, with majorities rounded. This app uses no tracking and no sign-in.</p>
+</div></section>
+<button id="black" hidden aria-label="Turn the lights back on"><b id="clock"></b><span id="bends"></span></button>
+
+<script>
+{
+const APP=true;
+const $=i=>document.getElementById(i),pick=a=>a[Math.random()*a.length|0],cap=s=>s[0].toUpperCase()+s.slice(1);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('st-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('st-'+k,JSON.stringify(v))}catch{}}};
+const S=Object.assign({mins:120,voice:'buttery',rate:'0.8',pace:'1',nar:'bf_emma',reg:'any',bed:'sea',lbed:'radio',vol:40,talk:'bulletin'},store.get('set',{}));
+const SIZE={"bulletin": [2135, 8564096, ["bf_isabella"]], "scores": [1115, 4482656, ["bm_lewis"]], "harbour": [993, 3989024, ["bm_george"]]};
+const last=S.talk,keep=()=>store.set('set',S);
+/* ---------- the painting ---------- */
+let pw=0;
+function paint(){
+  const c=$('paint'),W=c.clientWidth,H=640;if(!W||W===pw)return;pw=W;
+  const d=Math.min(devicePixelRatio||1,2);c.width=W*d;c.height=H*d;
+  const g=c.getContext('2d');g.scale(d,d);g.lineCap='round';
+  let s=7;const R=()=>(s=(s*16807)%2147483647)/2147483647;
+  const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*Math.max(0,Math.min(1,t)));
+  const hz=268,mx=W*.7,my=112,mr=38;
+  const stroke=(x,y,a,l,w,col,o)=>{const j=(R()-.5)*30;g.strokeStyle=`rgba(${col.map(v=>Math.max(0,Math.min(255,v+j))|0)},${o})`;g.lineWidth=w;const k=(R()-.5)*l*.35,cx=Math.cos(a),sy=Math.sin(a);g.beginPath();g.moveTo(x-cx*l/2,y-sy*l/2);g.quadraticCurveTo(x-sy*k,y+cx*k,x+cx*l/2,y+sy*l/2);g.stroke()};
+  const area=W*H/(400*640),n=v=>v*Math.min(area,3.2)|0;
+  g.fillStyle='#142470';g.fillRect(0,0,W,H);
+  for(let i=0;i<n(3400);i++){ // sky turns slowly round the moon
+    const x=R()*W,y=R()*(hz+12),r=Math.hypot(x-mx,y-my);
+    let col=mix([13,24,88],[62,92,196],(y/hz)**1.5);
+    col=mix(col,[150,176,250],Math.exp(-r/75)*.95);
+    if(Math.sin(r/17+Math.sin(x/60)*1.4)>.72)col=mix(col,[112,142,232],.45);
+    stroke(x,y,Math.atan2(y-my,x-mx)+Math.PI/2+Math.sin(x/90)*.3,16+R()*20,3+R()*4,col,.75);
+  }
+  g.fillStyle='#dde6ff';g.beginPath();g.arc(mx,my,mr-3,0,7);g.fill();
+  for(let i=0;i<150;i++){const a=R()*6.3,r=Math.sqrt(R())*mr;stroke(mx+Math.cos(a)*r,my+Math.sin(a)*r,a+1.57,12,5,mix([244,247,255],[186,202,250],(Math.cos(a-.7)*r/mr+.5)*.7),.9)}
+  const ridge=(f,col,lit)=>{g.save();g.beginPath();g.moveTo(-20,hz+10);for(let x=-20;x<=W+20;x+=6)g.lineTo(x,f(x/W));g.lineTo(W+20,hz+10);g.clip();g.fillStyle=`rgb(${col})`;g.fillRect(0,0,W,H);for(let i=0;i<n(500);i++){const x=R()*W,y0=f(x/W),y=y0+R()*(hz+10-y0);stroke(x,y,.25+Math.sin(x/40)*.4,22,5,mix(lit,col,(y-y0)/34),.7)}g.restore()};
+  ridge(u=>hz-26-26*Math.sin(u*5+.6)-9*Math.sin(u*13),[40,62,150],[84,112,212]);
+  const head=u=>hz+14-104*Math.max(0,1-(u/.46)**2.2)**.6-5*Math.sin(u*22);
+  for(let i=0;i<n(3300);i++){ // sea
+    const y=hz+R()**1.15*(H-hz),x=R()*W,t=(y-hz)/(H-hz),sw=Math.sin(y/(7+t*16)+Math.sin(x/(70+t*60))*1.7);
+    let col=mix([48,74,176],[7,13,51],t*1.5);
+    if(sw>.3)col=mix(col,[96,126,222],.42*(1-t*1.25));
+    const lane=Math.exp(-(((x-mx)/(20+t*110))**2));
+    if(R()<lane*(1-t*1.5))col=mix(col,[214,225,255],.75);
+    stroke(x,y,Math.cos(x/(70+t*60))*.16,18+t*36,2.5+t*6,col,.8);
+  }
+  ridge(head,[10,18,66],[48,72,170]);
+  for(let i=0;i<n(150);i++){const x=R()*W*.52;stroke(x,hz+9+R()*7,.03,26,4,mix([36,58,150],[90,120,216],R()),.8)}
+  // lighthouse: moonlit on its right side
+  const lx=W*.2,ly=head(.2)+6;g.save();g.translate(lx,ly);
+  g.beginPath();g.moveTo(-13,0);g.lineTo(-8,-82);g.lineTo(8,-82);g.lineTo(13,0);g.closePath();g.fillStyle='#8498e2';g.fill();g.clip();
+  for(let i=0;i<150;i++){const x=(R()-.5)*26,y=-R()*82;stroke(x,y,1.5,14,3,mix([70,92,190],[226,234,255],(x+11)/20),.8)}
+  g.fillStyle='rgba(28,44,130,.8)';g.fillRect(-14,-32,28,13);g.fillRect(-14,-64,28,12);g.restore();
+  g.fillStyle='#0c1650';g.fillRect(lx-12,ly-86,24,4);g.fillRect(lx-7,ly-99,14,13);g.beginPath();g.moveTo(lx-10,ly-98);g.quadraticCurveTo(lx,ly-114,lx+10,ly-98);g.fill();
+  g.fillStyle='#fff';g.fillRect(lx-4,ly-96,8,9);
+  let gl=g.createRadialGradient(lx,ly-92,1,lx,ly-92,46);gl.addColorStop(0,'rgba(235,241,255,.8)');gl.addColorStop(1,'rgba(180,200,255,0)');g.fillStyle=gl;g.fillRect(lx-50,ly-142,100,100);
+  // a small boat, asleep on the water
+  const bx=W*.56,by=hz+24;g.fillStyle='#0a1248';g.beginPath();g.moveTo(bx-24,by);g.quadraticCurveTo(bx,by+17,bx+26,by-2);g.quadraticCurveTo(bx,by+4,bx-24,by);g.fill();
+  g.strokeStyle='#0a1248';g.lineWidth=2;g.beginPath();g.moveTo(bx,by+3);g.lineTo(bx+1,by-46);g.stroke();
+  g.fillStyle='#b9c8fb';g.beginPath();g.moveTo(bx+4,by-43);g.quadraticCurveTo(bx+24,by-20,bx+20,by-6);g.lineTo(bx+4,by-4);g.fill();g.fillStyle='#6f88dc';g.beginPath();g.moveTo(bx-3,by-38);g.quadraticCurveTo(bx-14,by-16,bx-16,by-5);g.lineTo(bx-3,by-4);g.fill();
+  gl=g.createLinearGradient(0,hz+20,0,H);gl.addColorStop(0,'rgba(7,13,51,0)');gl.addColorStop(.36,'rgba(7,13,51,.8)');gl.addColorStop(1,'rgba(7,13,51,1)');g.fillStyle=gl;g.fillRect(0,hz+20,W,H);
+  gl=g.createLinearGradient(0,0,0,90);gl.addColorStop(0,'rgba(7,13,51,.6)');gl.addColorStop(1,'rgba(7,13,51,0)');g.fillStyle=gl;g.fillRect(0,0,W,90);
+}
+
+paint();const ro=new ResizeObserver(paint);ro.observe($('paint'));
+
+/* ---------- what there is to hear: every talk is a finished recording, in chapters ---------- */
+const NAR=[['bf_emma','Emma'],['bf_isabella','Isabella'],['bm_george','George'],['bm_lewis','Lewis']];
+const BASE=[
+ {id:'bulletin',name:'The shipping forecast',about:'Sea areas, small harbours, and invented weather',ring:true},
+ {id:'count',name:'The Long Count',about:'Two presenters talk quietly through a British election night. It starts somewhere new each time',ring:true,duo:true},
+ {id:'election',name:'Election results, seat by seat',about:'All 650 seats of the 2024 general election, and nothing else',ring:true},
+ {id:'scores',name:'The late scores',about:'The sports results, read slowly, newest night first',next:'market'},
+ {id:'market',name:'The market report',about:'Closing prices, day by day, backwards',next:'harbour'},
+ {id:'harbour',name:'The harbour wall',about:'A keeper, a cat, and the turn of the tide',next:'canal'},
+ {id:'canal',name:'The canal at walking pace',about:'A narrowboat, one lock, and the dark coming on',next:'train'},
+ {id:'train',name:'The night train',about:'Every small station, and then the last one',next:'boat'},
+ {id:'boat',name:'Mending a wooden boat',about:'One winter, one plank, one stove',next:'clouds'},
+ {id:'clouds',name:'Clouds, and how they were named',about:'An evening lecture with no exam',next:'museum'},
+ {id:'museum',name:'A village museum, item by item',about:'Spoons, keys, buttons, and a quilt',next:'harbour'}].filter(t=>SIZE[t.id]);
+const REG=[['the South West',0],['the South East',1],['London',3],['the East of England',5],['the East Midlands',7],['the West Midlands',8],['Wales',9],['the North West',10],['Yorkshire and the Humber',12],['the North East',13],['Scotland',14],['Northern Ireland',15]];
+$('region').innerHTML='<option value="any">Somewhere different each time</option>'+REG.map(([n],i)=>`<option value="${i}">${cap(n)}</option>`).join('');$('region').value=S.reg;
+let cur,run=0,on=false,paused=false,until=0,tape=null,shown='',txt=null,mine=[];
+const nar=new Audio();nar.preload='auto';
+const tell=t=>$('status').textContent=t,mins=s=>s<5400?Math.round(s/60)+' min':`${Math.floor(s/3600)} hr ${Math.round(s%3600/60)} min`;
+const race=(p,ms)=>Promise.race([p,new Promise((_,n)=>setTimeout(n,ms,{code:'slow'}))]);
+async function bytes(url,size,p){const r=await fetch(url);if(!r.ok)throw 0;const q=[],rd=r.body.getReader();let n=0;for(;;){const{done,value}=await rd.read();if(done)break;q.push(value);n+=value.length;p?.(Math.min(99,Math.round(n/size*100)))}return new Blob(q,{type:'audio/mpeg'})}
+/* APP keeps recordings on the phone; the page in Claude reads them straight from the page */
+const shelf=()=>APP&&window.caches?caches.open('tapes').catch(()=>null):Promise.resolve(null);
+async function grab(url,size,p){const c=await shelf(),h=await c?.match(url).catch(()=>null);if(h)return h.blob();const b=await bytes(url,size,p);c?.put(url,new Response(b,{headers:{'content-type':'audio/mpeg'}})).catch(()=>{});return b}
+const maps={};
+async function map(id,v){const k=id+'/'+v,u=`p/${k}.json`;if(maps[k])return maps[k];const c=await shelf();
+  try{const r=await race(fetch(u),c?6000:20000);if(!r.ok)throw 0;c?.put(u,r.clone()).catch(()=>{});return maps[k]=await r.json()}
+  catch(e){const h=await c?.match(u).catch(()=>null);if(h)return h.json();throw e}}
+const vox=t=>t.duo?['duo']:SIZE[t.id]?.[2]||NAR.map(n=>n[0]),voicesOf=t=>{const v=vox(t);return t.duo?v:S.nar==='turns'?v:[v.includes(S.nar)?S.nar:v[0]]};
+async function listOf(t){ // the chapters of one talk in the chosen voice, or in any voice already on the phone
+  const vs=voicesOf(t);let M;
+  try{M=await Promise.all(vs.map(v=>map(t.id,v)))}catch(e){if(!APP)throw e;M=null;for(const[v]of NAR){try{const c=await shelf(),h=await c.match(`p/${t.id}/${v}.json`);if(h){vs.splice(0,9,v);M=[await h.json()];break}}catch{}}if(!M)throw e}
+  const L=M[0].map((_,j)=>{const i=j%vs.length,x=M[i][j];return{j,v:vs[i],talk:t,title:x.t,d:x.d,b:x.b,key:x.k,src:x.src,url:`p/${t.id}/${vs[i]}/${x.f}`,load:async p=>({blob:await grab(`p/${t.id}/${vs[i]}/${x.f}`,x.b,p),c:x.c})}});
+  return hooks.extra?await hooks.extra(t,L):L}
+const hooks={};
+
+/* ---------- playing ---------- */
+const ready=(t,p)=>t.got??=t.load(p).catch(e=>{t.got=null;throw e});
+function unlock(){nar.src='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YQIAAAAAAA==';nar.play().catch(()=>{})}
+async function start(fresh){
+  const r=++run;on=true;paused=false;until=S.mins?Date.now()+S.mins*6e4:0;icon();ends();stayUp();list();
+  if(cur.text){bed();return txt.start(r)}
+  tape=null;unlock();bed();tell('Finding the recording');let L;
+  try{L=await listOf(cur)}catch{if(r===run)halt(navigator.onLine===false?'No signal, and this one isn’t saved yet. Talks marked Saved below will play.':'The recording didn’t load. Check the connection and press play.');return}
+  if(r!==run)return;let i=0,k=0,loop=null;
+  if(cur.ring){const hello=L.filter(x=>x.title[0]==='~'),Q=L.filter(x=>x.title[0]!=='~');let s=0;
+    if(cur.id==='election')s=S.reg==='any'?Math.random()*(Q.length-1)|0:REG[+S.reg]?.[1]||0;
+    else if(cur.id==='count'){const old=store.get('lately',null);if(old){const o=old.filter(x=>x<Q.length).slice(0,Q.length/2|0),f=Q.map((_,x)=>x).filter(x=>!o.includes(x));s=pick(f);store.set('lately',[s,...o])}else store.set('lately',[0])}
+    else{const o=store.get('sea',-2);s=(o+2)%Q.length;store.set('sea',s)}
+    loop=[...Q.slice(s),...Q.slice(0,s)];L=[...hello,...loop]}
+  else if(fresh!==true){const a=store.get('at',null);if(a?.id===cur.id){const x=L.findIndex(y=>y.title===a.t);if(x>=0){i=x;k=a.k||0}}}
+  tape={list:L,loop,i,k};spin(i,k,r)}
+async function onward(T){ // what follows the last chapter: round again, or the next talk on the list
+  if(T.more)return;T.more=true;
+  if(T.loop)T.list.push(...T.loop.map(x=>({...x,got:null})));
+  else{const n=BASE.find(t=>t.id===T.list.at(-1).talk.next);if(n)try{T.list.push(...await listOf(n))}catch{}}
+  T.more=false}
+async function spin(i,k,r){const T=tape,t=T.list[i];
+  try{const x=await ready(t,p=>r===run&&T===tape&&!paused&&tell(`Bringing it in, ${p}%`));if(r!==run||T!==tape)return;
+    const old=T.url;Object.assign(T,{url:URL.createObjectURL(x.blob),i,c:x.c,k:Math.max(0,Math.min(x.c.length-1,k<0?x.c.length+k:k)),end:false});nar.src=T.url;nar.defaultPlaybackRate=nar.playbackRate=+S.pace;if(old)URL.revokeObjectURL(old);
+    if(T.k)nar.addEventListener('loadedmetadata',()=>{if(T===tape)nar.currentTime=T.c[T.k][0]},{once:true});
+    if(!paused){await nar.play();if(r!==run)return}drawTape();
+    T.list.forEach((y,j)=>{if(j!==i&&j!==i+1)y.got=null});if(!T.list[i+1])await onward(T);const nx=T.list[i+1];if(nx&&T===tape)ready(nx).catch(()=>{})}
+  catch(e){if(r!==run||T!==tape||e?.name==='AbortError')return;if(e?.name==='NotAllowedError')return halt('Tap play once more to begin.');halt(navigator.onLine===false?'No signal, and the next part isn’t saved yet. Talks marked Saved below will play.':'The recording didn’t load. Check the connection and press play.')}}
+function drawTape(){const T=tape;if(!T?.c)return;const x=T.c[T.k],e=T.list[T.i],el=$('say');if(!x)return;el.textContent='';
+  if(x[2]){const b=document.createElement('b');b.textContent=x[2][0];el.append(b,x[1]);ticker(x[2],e.title+T.k)}else el.textContent=x[1];el.scrollTop=0;
+  const at=x[3]?{E:'Emma',G:'George'}[x[3]]+'. ':'';tell(at+(e.title[0]==='~'?'Welcome':e.title));$('title').textContent=e.talk.name;
+  if(!e.talk.ring)store.set('at',{id:e.talk.id,t:e.title,k:T.k});
+  if(T.said!==e){T.said=e;try{navigator.mediaSession.metadata=new MediaMetadata({title:e.talk.name,artist:e.title.replace('~hello','Slack Tide'),album:'Slack Tide',artwork:APP?[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]:[]})}catch{}}}
+function ticker([n,p,m],id){if($('tick').hidden||shown===id)return;shown=id;const t=$('track'),e=document.createElement('span'),b=document.createElement('b');b.textContent=n;e.append(b,` ${p}, ${m.toLocaleString('en-GB')}`);t.append(e);while(t.children.length>9)t.firstChild.remove();
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)t.animate([{transform:`translateX(${e.offsetWidth+30}px)`},{transform:'none'}],{duration:5000,easing:'cubic-bezier(.3,0,.3,1)'})}
+nar.ontimeupdate=()=>{const T=tape;if(!on||cur.text||!T?.url||nar.src!==T.url||T.end)return;let k=T.k;for(let j=0;j<T.c.length&&T.c[j][0]<=nar.currentTime+.05;j++)k=j;if(k!==T.k){T.k=k;if(until&&Date.now()>until)return finish();drawTape()}};
+nar.onended=()=>{const T=tape;if(!on||cur.text||!T?.url||nar.src!==T.url)return;if(until&&Date.now()>until)return finish();
+  if(T.list[T.i+1])return spin(T.i+1,0,run);T.end=true;$('say').textContent='';tell('That was the last of it. The sound goes on, turned down low.')};
+/* a phone call or another app can pause the recording underneath us */
+nar.onpause=()=>{if(on&&!paused&&tape?.url&&nar.src===tape.url&&!nar.ended&&!cur.text)setTimeout(()=>{if(on&&!paused&&nar.paused&&!nar.ended&&tape?.url===nar.src){paused=true;bedEl.pause();icon();tell('Paused')}},400)};
+function tapeSkip(n){const T=tape;if(!on||!T?.url)return tell('Press play when you’re ready.');const k=T.k+n;
+  if(k>=0&&k<T.c.length&&!T.end){nar.currentTime=T.c[k][0]+.02;T.k=k;return drawTape()}
+  const i=T.i+(n>0?1:-1);if(T.end)return n<0?spin(T.i,-1,++run):0;if(T.list[i])return spin(i,n<0?-1:0,++run)}
+function choose(t){cur=t;S.talk=t.id;keep();$('title').textContent=t.name;voices();$('bed').value=bedOf();$('from').hidden=$('tick').hidden=t.id!=='election';$('track').textContent='';shown='';
+  $('say').textContent=t.about+'.';$('say').scrollTop=0;if(t.text)txt.choose(t);source();list()}
+function source(){const b=$('src');b.textContent='';b.hidden=true;hooks.source?.(b)}
+function halt(msg){run++;on=paused=false;txt?.stop();nar.pause();bedEl.pause();letGo();icon();ends();list();tell(msg)}
+function finish(){run++;on=paused=false;txt?.stop();nar.pause();if(!bedEl.paused)bed(true);letGo();icon();ends();list();tell('Good night.')}
+function pauseIt(){paused=true;cur.text?txt.pause():nar.pause();bedEl.pause();letGo();icon();tell('Paused')}
+function resume(){paused=false;bed();stayUp();icon();if(cur.text)return txt.resume();if(tape?.url&&!tape.end){nar.play().catch(()=>halt('Press play once more.'));drawTape()}else tell(tape?.end?'The sound goes on, turned down low.':'Bringing it in')}
+const jump=n=>cur.text?txt.jump(n):tapeSkip(n);
+function icon(){const p=on&&!paused;$('icon').setAttribute('d',p?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4l14 8-14 8z');$('play').setAttribute('aria-label',p?'Pause':'Play');try{navigator.mediaSession.playbackState=p?'playing':'paused'}catch{}}
+const toggle=()=>!on?start():paused?resume():pauseIt();
+$('play').onclick=toggle;$('back').onclick=()=>jump(-1);$('fwd').onclick=()=>jump(1);
+function swap(t){const was=on;run++;on=paused=false;txt?.stop(true);nar.pause();choose(t);start(true);if(!was)scrollTo({top:0,behavior:'smooth'})}
+
+/* ---------- sound behind the voice: made as a file, so it loops and fades on a phone ---------- */
+const bedOf=()=>cur?.id==='scores'?S.lbed:S.bed,bedEl=new Audio();bedEl.loop=true;const SR=22050,made={};let bedUrl='';
+function noise(kind){
+  if(made[kind])return made[kind];
+  const T=48,N=SR*T,X=SR*2,o=new Float32Array(N+X);let br=0,lp=0,hp=0,rb=0,cl=0;
+  const roll=Array.from({length:kind==='storm'?3:0},(_,i)=>6+i*15+Math.random()*5);
+  for(let i=0;i<N+X;i++){const t=i/SR,w=Math.random()*2-1,ph=k=>Math.sin(2*Math.PI*t*k/T);
+    br=(br+.02*w)/1.02;lp+=.16*(w-lp);hp=lp-(rb+=.02*(lp-rb));let v=0;
+    if(kind==='sea'||kind==='storm'){const s=.5+.5*Math.sin(2*Math.PI*t*5/T+.8*ph(2));v=br*(1.3+1.5*s)+hp*.32*s**3}
+    if(kind==='rain'||kind==='storm'){const k=kind==='rain'?1:.4;v+=k*(hp*.42+w*.022*(1+.4*ph(3)));if(Math.random()<.0006)cl=.12*k;cl*=.985;v+=cl*w}
+    if(kind==='storm')for(const r of roll){const a=t-r;if(a>0&&a<9)v+=br*3.4*Math.min(1,a/1.4)*Math.exp(-a/2.6)*(1+.5*Math.sin(a*7))}
+    if(kind==='radio'){v=hp*.22+w*.02*(1+.5*ph(2))+Math.sin(2*Math.PI*100*t)*.012;if(Math.random()<.00022)cl=.25+Math.random()*.5;cl*=.93;v+=cl*w}
+    if(kind==='train'){const b=t%1.5;v=br*2.4+hp*.05;for(const c of[0,.17]){const a=b-c;if(a>0&&a<.12)v+=lp*.5*Math.exp(-a*38)}}
+    o[i]=v}
+  const f=o.slice(0,N);for(let i=0;i<X;i++){const k=i/X;f[i]=o[i]*Math.sqrt(k)+o[N+i]*Math.sqrt(1-k)}
+  let m=0;for(const v of f)m=Math.max(m,Math.abs(v));for(let i=0;i<N;i++)f[i]/=m;
+  return made[kind]=f}
+function wav(f,gain,down){const n=down?SR*30:f.length,d=new DataView(new ArrayBuffer(44+n*2)),off=down?(bedEl.currentTime*SR|0):0;
+  const st=(p,s)=>[...s].forEach((c,i)=>d.setUint8(p+i,c.charCodeAt()));st(0,'RIFF');d.setUint32(4,36+n*2,true);st(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,SR,true);d.setUint32(28,SR*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);st(36,'data');d.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)d.setInt16(44+i*2,Math.max(-1,Math.min(1,f[(i+off)%f.length]*gain*(down?(1-i/n)**2:1)))*32000,true);
+  return new Blob([d],{type:'audio/wav'})}
+
+let bedKey='';
+function bed(down){if(bedOf()==='none'){bedEl.pause();return}
+  const key=bedOf()+S.vol+!!down;
+  if(key!==bedKey){const at=bedEl.currentTime||0,b=wav(noise(bedOf()),(S.vol/100)**1.6,down);if(bedUrl)URL.revokeObjectURL(bedUrl);bedUrl=URL.createObjectURL(b);bedEl.loop=!down;bedEl.src=bedUrl;if(!down&&at)bedEl.onloadedmetadata=()=>{bedEl.currentTime=at%48;bedEl.onloadedmetadata=null};bedKey=key}
+  bedEl.play().catch(()=>{})}
+let lock=null;
+async function stayUp(){try{lock=await navigator.wakeLock.request('screen')}catch{}}
+function letGo(){try{lock?.release()}catch{}lock=null}
+for(const[a,f]of[['play',toggle],['pause',toggle],['previoustrack',()=>jump(-1)],['nexttrack',()=>jump(1)]])try{navigator.mediaSession.setActionHandler(a,f)}catch{}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on&&!paused){stayUp();hooks.awake?.()}});
+
+/* ---------- controls ---------- */
+const TM=[[30,'30 min'],[60,'1 hr'],[120,'2 hr'],[240,'4 hr'],[480,'8 hr']];
+const hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+function ends(){$('timer').innerHTML=TM.map(([m,l])=>`<button data-m="${m}" aria-pressed="${m===S.mins}">${l}</button>`).join('');$('ends').textContent=on?`Fades out around ${hm(until)}`:'Fades out by itself when the time is up';tick()}
+$('timer').onclick=e=>{const m=+e.target.dataset?.m;if(!m)return;S.mins=m;keep();if(on)until=Date.now()+m*6e4;ends()};
+const opt=(v,t)=>{const e=document.createElement('option');e.value=v;e.textContent=t;return e};
+function voices(){const sel=$('voice'),rt=$('rate');sel.textContent=rt.textContent='';sel.parentNode.hidden=!!cur.duo;rt.parentNode.hidden=false;
+  if(cur.text)return txt.voices(sel,rt);
+  if(S.nar!=='turns'&&!NAR.some(n=>n[0]===S.nar))S.nar=NAR[0][0];const have=vox(cur);
+  for(const[id,n]of NAR)if(have.includes(id))sel.append(opt(id,n));if(have.length>1)sel.append(opt('turns','Taking turns'));sel.value=S.nar==='turns'&&have.length>1?'turns':voicesOf(cur)[0];
+  rt.append(opt('1','As recorded'),opt('0.92','A little slower'),opt('0.85','Slower still'));rt.value=S.pace;if(rt.selectedIndex<0)rt.value=S.pace='1'}
+$('voice').onchange=e=>{if(cur.text){S.voice=e.target.value;keep();return txt.changed()}S.nar=e.target.value;keep();drawOff();if(!on||!tape)return;
+  const t=tape.list[tape.i],k=tape.k,p=paused,r=++run;nar.pause();tell('Changing voices');
+  listOf(t.talk).then(L=>{if(r!==run)return;const f=x=>L.find(y=>y.title===x.title)||x;tape={...tape,url:tape.url,c:null,list:tape.list.map(x=>x.talk===t.talk?{...f(x),got:null}:x),loop:tape.loop?.map(x=>({...f(x),got:null}))};paused=p;spin(tape.i,k,r)}).catch(()=>halt('That voice didn’t load. Check the connection and press play.'))};
+$('rate').onchange=e=>{if(cur.text){S.rate=e.target.value;keep();return txt.changed()}S.pace=e.target.value;keep();nar.defaultPlaybackRate=nar.playbackRate=+S.pace};
+$('bed').onchange=e=>{S[cur.id==='scores'?'lbed':'bed']=e.target.value;keep();if(on&&!paused)bed()};
+$('vol').value=S.vol;$('vol').onchange=e=>{S.vol=+e.target.value;keep();if(on&&!paused)bed()};
+$('region').onchange=e=>{S.reg=e.target.value;keep();if(on)swap(cur)};
+let idle=Date.now();for(const x of['pointerdown','keydown','scroll'])addEventListener(x,()=>idle=Date.now(),{passive:true,capture:true});
+const night=v=>{$('black').hidden=!v;document.body.style.overflow=v?'hidden':'';if(v)$('black').focus();else $('dark').focus({preventScroll:true})};
+$('dark').onclick=()=>night(true);$('black').onclick=()=>night(false);
+function tick(){$('clock').textContent=hm(Date.now());$('bends').textContent=on?'Tap for the lights':'Good night'}
+setInterval(()=>{tick();if(on&&!paused&&until&&Date.now()>until+18e4)finish();if(on&&!paused&&$('black').hidden&&Date.now()-idle>9e4)night(true)},5000);
+const all=()=>[...BASE,...mine];
+function list(){const box=$('list');box.textContent='';
+  for(const t of[...mine.slice().reverse(),...BASE]){const row=document.createElement('div');row.className='row'+(cur===t?' on':'');
+    const b=document.createElement('button');b.className='go';const n=document.createElement('span');n.className='name';n.textContent=t.name;const s=document.createElement('span');s.className='soft';
+    s.textContent=t.about+(t.text?txt.about(t):SIZE[t.id]?' · '+mins(SIZE[t.id][0]):'');b.append(n,s);b.onclick=()=>swap(t);row.append(b);if(t.own)txt.remover(t,row);box.append(row)}}
+const FIRST={title:'8hr of The Shipping Forecast in a Storm for Deep Sleep',by:'Slow Radio, Apple Podcasts',url:'https://podcasts.apple.com/us/podcast/slow-radio-real-sleep-focus-sounds/id1702508492?i=1000682238934'};
+let recs=store.get('recs',[]);
+function drawRecs(){const box=$('recs');box.textContent='';for(const r of[FIRST,...recs]){const a=document.createElement('a');a.href=r.url;a.target='_blank';a.rel='noopener';const b=document.createElement('b');b.textContent=r.title;const s=document.createElement('span');s.className='soft';s.textContent=r.by||'';a.append(b,s);box.append(a)}}
+const MB=b=>Math.max(1,Math.round(b/1e6))+' MB',who=t=>{const v=voicesOf(t);return t.duo?'Emma and George':v.length>1?'Taking turns':NAR.find(n=>n[0]===v[0])?.[1]||'Emma'};
+function shelfRow(t){const e=document.createElement('div');e.className='row';const a=document.createElement('span'),n=document.createElement('span'),m=document.createElement('span'),b=document.createElement('button');n.className='name';n.textContent=t.name;m.className='soft';const z=SIZE[t.id]||[0,0];m.textContent=`${who(t)} · ${mins(z[0])} · ${MB(z[1])}`;a.append(n,m);b.textContent='Save';b.setAttribute('aria-label','Save '+t.name);e.append(a,b);$('off').append(e);return b}
+/* ---------- keeping talks on the phone ---------- */
+$('offabout').textContent='Save talks while you have signal. They then play here with no signal at all, in flight mode, with the screen off.';
+let busyS=false;
+const filesOf=async t=>(await listOf(t)).map(x=>x);
+async function kept(t){const c=await shelf();if(!c)return 0;const vs=voicesOf(t);
+  try{const M=[];for(const v of vs){const r=await c.match(`p/${t.id}/${v}.json`);if(!r)return 0;M.push(await r.json())}
+    const K=new Set((await c.keys()).map(r=>new URL(r.url).pathname));const want=M[0].map((_,j)=>`p/${t.id}/${vs[j%vs.length]}/${M[j%vs.length][j].f}`);
+    return want.filter(u=>K.has(new URL(u,location.href).pathname)).length/want.length}catch{return 0}}
+async function keepTalk(t,p){const L=await filesOf(t);let d=0;const B=L.reduce((a,x)=>a+x.b,0),c=await shelf();if(!c)throw{code:'none'};
+  for(const x of L){if(!(await c.match(x.url))){const b=await bytes(x.url,x.b,q=>p(d+x.b*q/100,B));await c.put(x.url,new Response(b,{headers:{'content-type':'audio/mpeg'}}))}d+=x.b;p(d,B)}}
+async function dropTalk(t){const c=await shelf();for(const r of await c.keys()){const u=new URL(r.url).pathname;if(u.includes(`/p/${t.id}/`))await c.delete(r)}}
+const btns={};let drawn=0;
+async function drawOff(){const g=++drawn;$('off').textContent='';for(const t of BASE)btns[t.id]=shelfRow(t);
+  const tot=BASE.reduce((a,t)=>a+(SIZE[t.id]?.[1]||0),0);$('saveall').textContent=`Save everything, ${MB(tot)}`;let n=0;
+  for(const t of BASE){const b=btns[t.id],k=await kept(t);if(g!==drawn)return;if(k===1){n++;mark(b,t)}else{b.textContent=k?'Finish':'Save';b.onclick=()=>one(b,t)}}
+  $('saveall').hidden=n===BASE.length;if(n===BASE.length)$('offmsg').textContent='Everything is on this phone. You can turn the signal off.'}
+function mark(b,t){b.textContent='Saved';b.className='ok';b.onclick=async()=>{if(b.textContent==='Saved'){b.textContent='Remove?';setTimeout(()=>{if(b.textContent==='Remove?')b.textContent='Saved'},4000);return}await dropTalk(t);b.className='';drawOff()}}
+async function one(b,t){if(busyS)return $('offmsg').textContent='One at a time, please.';busyS=true;$('offmsg').textContent='';try{navigator.storage?.persist?.()}catch{}
+  try{await keepTalk(t,(d,B)=>b.textContent=Math.min(100,Math.round(d/B*100))+'%');mark(b,t)}catch(e){b.textContent='Save';$('offmsg').textContent=e?.name==='QuotaExceededError'?'The phone is out of room for this app. Remove a talk, or free some space.':'That didn’t finish. Check the connection and try again. What has arrived so far is kept.'}busyS=false}
+$('saveall').onclick=async()=>{const a=$('saveall'),m=$('offmsg');if(busyS)return;busyS=true;a.disabled=true;let lock2=null;try{lock2=await navigator.wakeLock.request('screen')}catch{}try{navigator.storage?.persist?.()}catch{}
+  const T=BASE.reduce((x,t)=>x+(SIZE[t.id]?.[1]||0),0);let done=0;m.textContent='Keep the app open until this finishes.';
+  try{for(const t of BASE){const b=btns[t.id];if(await kept(t)<1)await keepTalk(t,(d,B)=>{b.textContent=Math.min(100,Math.round(d/B*100))+'%';a.textContent=`Saving, ${Math.min(99,Math.round((done+d)/T*100))}%`});done+=SIZE[t.id]?.[1]||0;mark(btns[t.id],t)}
+    a.hidden=true;m.textContent='Everything is on this phone. You can turn the signal off.'}
+  catch(e){a.textContent='Carry on saving';m.textContent=e?.name==='QuotaExceededError'?'The phone is out of room for this app. Save fewer talks, or free some space.':'The connection dropped. What has arrived so far is kept, so tap again to carry on.'}
+  a.disabled=false;busyS=false;try{lock2?.release()}catch{}};
+/* how to put it on the Home Screen */
+const alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone,hint=$('hint');
+if(!alone){if(/iphone|ipad|ipod/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1){hint.hidden=false;hint.textContent='To keep Slack Tide on your Home Screen, tap the Share button, then Add to Home Screen. Open it from there before you save talks for offline.'}
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();hint.hidden=false;hint.textContent='';const b=document.createElement('button');b.className='big';b.style.margin='0';b.textContent='Add Slack Tide to the Home Screen';b.onclick=()=>{e.prompt();hint.hidden=true};hint.append(b)})}
+if('serviceWorker'in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
+hooks.source=b=>{const i=cur.id;const t={count:'A recorded programme. Each time you start it, it begins in a different place.',scores:'Real results, read from the newest night backwards.',market:'Real closing prices, for listening to only.'}[i];if(t){b.hidden=false;b.textContent=t}};
+
+drawRecs();choose(all().find(t=>t.id===S.talk)||BASE[0]);ends();drawOff();
+}
+</script>
+</body></html>
