@@ -11,7 +11,9 @@ T=Tokenizer();VOC=T.vocab
 _c=None
 def comp(streams=1,prec='bf16',threads=0):
   global _c
-  c=ov.Core();m=c.read_model(MODELS+'/kokoro-v1.0.onnx');_c=c.compile_model(m,'CPU',{'INFERENCE_PRECISION_HINT':prec,'PERFORMANCE_HINT':'LATENCY','CPU_RUNTIME_CACHE_CAPACITY':'0',**({'INFERENCE_NUM_THREADS':threads} if threads else {})});return _c
+  c=ov.Core();m=c.read_model(MODELS+'/kokoro-v1.0.onnx')
+  if 'BF16' not in c.get_property('CPU','OPTIMIZATION_CAPABILITIES'):prec='f32' # older processors
+  _c=c.compile_model(m,'CPU',{'INFERENCE_PRECISION_HINT':prec,'PERFORMANCE_HINT':'LATENCY','CPU_RUNTIME_CACHE_CAPACITY':'0',**({'INFERENCE_NUM_THREADS':threads} if threads else {})});return _c
 MAP=[('ɡʲ','ɡ'),('dʒ','ʤ'),('tʃ','ʧ'),('eɪ','A'),('aɪ','I'),('aʊ','W'),('ɔɪ','Y'),('əʊ','Q'),('eə','ɛː'),('iə','ɪə'),('ɐ','ə'),('æ','a')]
 def mis(p):
   for a,b in MAP:p=p.replace(a,b)

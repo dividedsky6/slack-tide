@@ -27,28 +27,36 @@ def cap(s):return s[0].upper()+s[1:]
 def game(g,R,st):
   lg=g['lg']
   if 'line' in g:return g['line']
-  A,H,a,h=g['away'],g['home'],g['as'],g['hs'];soc=lg in('epl','mls','ucl','soccer','laliga');ot=g.get('detail','');note=g.get('note','')
+  A,H,a,h=g['away'],g['home'],g['as'],g['hs'];soc=lg in('epl','ucl','liga','seriea','bund','mls','world');ot=g.get('detail','');note=g.get('note','')
   n=lambda x:('nil' if soc else 'nothing') if x==0 else W(x)
+  if a==h and g.get('win') in('home','away'):
+    w=H if g['win']=='home' else A;return cap(f"{nm(H,lg)} and {nm(A,lg)} finished level, {n(h)} {'all' if h else 'each'}. {cap(nm(w,lg))} won it on penalties.")
   if a==h:return cap(R.choice([f"{nm(H,lg)} and {nm(A,lg)} finished level, {n(h)} all.",f"{nm(H,lg)} and {nm(A,lg)} could not be separated. It ended {n(h)} each." if h else f"{nm(H,lg)} and {nm(A,lg)} played out a goalless draw."])) if h else cap(f"{nm(H,lg)} and {nm(A,lg)} played for ninety minutes, and nobody scored at all.")
   hw=h>a;w,l=(H,A) if hw else (A,H);x,y=max(a,h),min(a,h);sc=f"{n(x)} to {n(y)}" if not soc else f"{n(x)} {'goals' if x>1 else 'goal'} to {n(y)}"
   N,L=nm(w,lg),nm(l,lg);Hn,Wn=parts(H)[1],parts(w)[1]
-  end={'Final/OT':', in overtime','Final/2OT':', after two periods of overtime','Final/SO':', in a shootout'}.get(ot,'')
+  q=ot.split('/')[-1].upper();took='';end=''
+  if q=='OT':took,end='overtime',', in overtime'
+  elif q.endswith('OT') and q[:-2].isdigit():took=f"{W(q[:-2])} periods of overtime";end=', after '+took
+  elif q=='SO':took,end='a shootout',', in a shootout'
+  elif q=='AET':took,end='extra time',', after extra time'
+  elif q.isdigit():took=f"{W(q)} innings";end=', in '+took
   m=x-y;opts=[]
   def pick(o):
     o=[q for q in o if q[0] not in st[-4:]] or o;k=R.choice(o);st.append(k[0]);return cap(k[1])
   if lg in pro:
     wn=f"the {Wn}" ;loc=place(H)
-    if hw:opts=[(1,f"{loc}, {wn} beat {L}, {sc}{end}."),(2,f"{N} were at home to {L}, and won, {sc}{end}."),(3,f"{N}, {n(x)}. {L}, {n(y)}.{' That one took '+('overtime' if 'OT' in ot else 'a shootout')+'.' if end else ''}"),(4,f"{loc}, it was {wn} over {L}, {sc}{end}.")]
-    else:opts=[(5,f"{N} were away, {loc[0].lower()+loc[1:]}, and won there, {sc}{end}."),(6,f"{loc}, the visitors had it. {N}, {n(x)}. {L}, {n(y)}{'. That one took '+('overtime' if 'OT' in ot else 'a shootout') if end else ''}."),(7,f"{N} travelled to play {L}, and won, {sc}{end}.")]
+    if hw:opts=[(1,f"{loc}, {wn} beat {L}, {sc}{end}."),(2,f"{N} were at home to {L}, and won, {sc}{end}."),(3,f"{N}, {n(x)}. {L}, {n(y)}.{' That one took '+took+'.' if took else ''}"),(4,f"{loc}, it was {wn} over {L}, {sc}{end}.")]
+    else:opts=[(5,f"{N} were away, {loc[0].lower()+loc[1:]}, and won there, {sc}{end}."),(6,f"{loc}, the visitors had it. {N}, {n(x)}. {L}, {n(y)}{'. That one took '+took if took else ''}."),(7,f"{N} travelled to play {L}, and won, {sc}{end}.")]
     if m>=(17 if lg=='nba' else 21 if lg=='nfl' else 4):opts.append((8,f"{N} won comfortably against {L}, {sc}."))
     if lg=='nba' and m<=3 or lg=='nfl' and m<=3:opts+=[(9,f"There was very little in it{', '+loc[0].lower()+loc[1:]}. {N} finished just ahead of {L}, {sc}{end}.")]*2
   elif lg=='cfb' and note:
     b=note if note.startswith('the') else 'the '+note.replace('ReliaQuest','Relia Quest');opts=[(10,f"In {b}, {N} beat {L}, {sc}{end}."),(11,f"{b} went to {N}. They beat {L}, {sc}{end}."),(12,f"{N} won {b}, {sc}, over {L}{end}.")]
   elif soc:
-    opts=[(13,f"{N} beat {L}, {sc}."),(14,f"{N}, {n(x)}. {L}, {n(y)}."),(15,(f"{N} were at home to {L}, and won by {sc}." if hw else f"{N} went to {L}, and won by {sc}."))]
-  else:opts=[(16,f"{N} beat {L}, {sc}{end}."),(17,f"{N}, {n(x)}. {L}, {n(y)}{'. That took '+end[2:].replace('after ','') if end else ''}."),(18,f"It was {N} over {L}, {sc}{end}.")]
+    opts=[(13,f"{N} beat {L}, {sc}{end}."),(14,f"{N}, {n(x)}. {L}, {n(y)}{'. That took '+took if took else ''}."),(15,(f"{N} were at home to {L}, and won by {sc}{end}." if hw else f"{N} went to {L}, and won by {sc}{end}."))]
+  else:opts=[(16,f"{N} beat {L}, {sc}{end}."),(17,f"{N}, {n(x)}. {L}, {n(y)}{'. That took '+took if took else ''}."),(18,f"It was {N} over {L}, {sc}{end}.")]
   return pick(opts)
 SEC=[('nfl',['We start with the football.','There was professional football, too.']),('cfb',['Now the college bowl games.','On to the college bowl games.']),('nba',['Professional basketball, now.','Next, the basketball.']),('cbb',['A little college basketball.','And college basketball.']),('wcbb',['And from the women\'s college game.','Now the women\'s college basketball.']),('nhl',['And now the ice hockey.','Ice hockey, next.']),('epl',['And from England, the Premier League.']),('other',['One last thing.'])]
+HEAD={'wnba':'The women\'s professional basketball.','mlb':'And the baseball.','ucl':'The Champions League, now.','liga':'And from Spain.','seriea':'From Italy.','bund':'From Germany.','mls':'Major League Soccer, next.','world':'And the World Cup.','golf':'A little golf.','atp':'Tennis, now.','wta':'And the women\'s tennis.','f1':'Motor racing.','ufc':'And the fighting, which is over.'}
 MID=["The lights in the arenas are off by now, and the floors have been swept.","Somebody is walking along the rows of seats, tipping them up, one at a time.","The buses have left. The car parks are empty, apart from one car, and it belongs to the caretaker.","None of it needs doing again. It has all been added up.","The ice has been smoothed over, and it is settling.","The scoreboards have been switched off at the wall."]
 def fx(s):return s.replace('. the ','. The ')
 def scores(rec,intro=None,outro=None):
@@ -58,11 +66,12 @@ def scores(rec,intro=None,outro=None):
   for g in rec['games']:
     if g.get('state','post')=='post':G.setdefault(g['lg'],[]).append(g)
   for k in G:
-    if k not in[s[0] for s in SEC]:SEC.insert(-1,(k,['And a few more.']))
+    if k not in[s[0] for s in SEC]:SEC.insert(-1,(k,[HEAD.get(k,'And a few more.')]))
   mid=MID[:];R.shuffle(mid);first=True;k=0
   for lg,hd in SEC:
     if lg not in G:continue
     h=hd[0] if first or len(hd)<2 else hd[1];first=False
+    if lg=='cfb' and not any(g.get('note') for g in G[lg]):h='College football, now.'
     if lg=='nba' and 'nfl' not in G and 'cfb' not in G:h='We start with the basketball.'
     it.append(('N',h,1.5));buf=[]
     for g in G[lg]:
