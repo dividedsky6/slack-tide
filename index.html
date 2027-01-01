@@ -124,7 +124,7 @@ const APP=true;
 const $=i=>document.getElementById(i),pick=a=>a[Math.random()*a.length|0],cap=s=>s[0].toUpperCase()+s.slice(1);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('st-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('st-'+k,JSON.stringify(v))}catch{}}};
 const S=Object.assign({mins:120,voice:'buttery',rate:'0.8',pace:'1',nar:'bf_emma',reg:'any',bed:'sea',lbed:'radio',vol:40,talk:'bulletin'},store.get('set',{}));
-const SIZE={"bulletin": [2105, 8440952, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "count": [4631, 18544736, ["duo"]], "election": [8764, 35076608, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "scores": [1114, 4479080, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "market": [838, 3371408, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "harbour": [978, 3933416, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "canal": [754, 3037040, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "train": [847, 3408152, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "boat": [799, 3216776, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "clouds": [861, 3464576, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "museum": [968, 3892592, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]]};
+const SIZE={"boat": [799, 3216776, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "bulletin": [2105, 8440952, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "canal": [754, 3037040, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "clouds": [861, 3464576, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "count": [4631, 18544736, ["duo"]], "election": [8764, 35076608, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "harbour": [978, 3933416, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "market": [838, 3371408, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "museum": [968, 3892592, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "scores": [1114, 4479080, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]], "train": [847, 3408152, ["bf_emma", "bf_isabella", "bm_george", "bm_lewis"]]};
 const last=S.talk,keep=()=>store.set('set',S);
 /* ---------- the painting ---------- */
 let pw=0;
@@ -198,15 +198,15 @@ let cur,run=0,on=false,paused=false,until=0,tape=null,shown='',txt=null,mine=[];
 const nar=new Audio();nar.preload='auto';
 const tell=t=>$('status').textContent=t,mins=s=>s<5400?Math.round(s/60)+' min':`${Math.floor(s/3600)} hr ${Math.round(s%3600/60)} min`;
 const race=(p,ms)=>Promise.race([p,new Promise((_,n)=>setTimeout(n,ms,{code:'slow'}))]);
-async function bytes(url,size,p){const r=await fetch(url);if(!r.ok)throw 0;const q=[],rd=r.body.getReader();let n=0;for(;;){const{done,value}=await rd.read();if(done)break;q.push(value);n+=value.length;p?.(Math.min(99,Math.round(n/size*100)))}return new Blob(q,{type:'audio/mpeg'})}
+async function bytes(url,size,p){const r=await race(fetch(url),25000);if(!r.ok)throw 0;const q=[],rd=r.body.getReader();let n=0;for(;;){const{done,value}=await rd.read();if(done)break;q.push(value);n+=value.length;p?.(Math.min(99,Math.round(n/size*100)))}return new Blob(q,{type:'audio/mpeg'})}
 /* APP keeps recordings on the phone; the page in Claude reads them straight from the page */
 const shelf=()=>APP&&window.caches?caches.open('tapes').catch(()=>null):Promise.resolve(null);
 async function grab(url,size,p){const c=await shelf(),h=await c?.match(url).catch(()=>null);if(h)return h.blob();const b=await bytes(url,size,p);c?.put(url,new Response(b,{headers:{'content-type':'audio/mpeg'}})).catch(()=>{});return b}
 /* in Claude several chapters share one file, and each is a slice of it */
 const files=new Map();async function part(url,x,p){if(!x.o)return grab(url,x.b,p);if(!files.has(url)){const q=bytes(url,x.z,p);files.set(url,q);q.catch(()=>files.delete(url));if(files.size>3)files.delete(files.keys().next().value)}return(await files.get(url)).slice(x.o[0],x.o[0]+x.b,'audio/mpeg')}
-const maps={};
+const hooks={},maps={};
 async function map(id,v){if(!APP){maps[id]??=race(fetch(`p/${id}.json`),25000).then(r=>r.ok?r.json():Promise.reject()).catch(e=>{maps[id]=null;throw e});return(await maps[id])[v]}const k=id+'/'+v,u=`p/${k}.json`;if(maps[k])return maps[k];const c=await shelf();
-  try{const r=await race(fetch(u),c?6000:20000);if(!r.ok)throw 0;c?.put(u,r.clone()).catch(()=>{});return maps[k]=await r.json()}
+  try{const r=await race(fetch(u,{cache:'no-cache'}),c?6000:20000);if(!r.ok)throw 0;c?.put(u,r.clone()).catch(()=>{});const L=await r.json();hooks.tidy?.(c,id,v,L);return maps[k]=L}
   catch(e){const h=await c?.match(u).catch(()=>null);if(h)return h.json();throw e}}
 const vox=t=>t.duo?['duo']:SIZE[t.id]?.[2]||NAR.map(n=>n[0]),CAST={bulletin:'bf_isabella',election:'bf_isabella',scores:'bm_lewis',market:'bf_emma',harbour:'bm_george',canal:'bm_lewis',train:'bf_emma',boat:'bm_george',clouds:'bf_isabella',museum:'bf_emma'},voicesOf=t=>{const v=vox(t);return t.duo||S.who==='turns'?v:[v.includes(S.who)?S.who:v.includes(CAST[t.id])?CAST[t.id]:v[0]]};
 async function listOf(t){ // the chapters of one talk in the chosen voice, or in any voice already on the phone
@@ -214,7 +214,6 @@ async function listOf(t){ // the chapters of one talk in the chosen voice, or in
   try{M=await Promise.all(vs.map(v=>map(t.id,v)))}catch(e){if(!APP)throw e;M=null;for(const[v]of NAR){try{const c=await shelf(),h=await c.match(`p/${t.id}/${v}.json`);if(h){vs.splice(0,9,v);M=[await h.json()];break}}catch{}}if(!M)throw e}
   const L=M[0].map((_,j)=>{const i=j%vs.length,x=M[i][j];return{j,v:vs[i],talk:t,title:x.t,d:x.d,b:x.b,key:x.k,src:x.src,url:`p/${t.id}/${vs[i]}/${x.f}`,load:async p=>({blob:await part(`p/${t.id}/${vs[i]}/${x.f}`,x,p),c:x.c})}});
   return hooks.extra?await hooks.extra(t,L):L}
-const hooks={};
 
 /* ---------- playing ---------- */
 const ready=(t,p)=>t.got??=t.load(p).catch(e=>{t.got=null;throw e});
@@ -241,7 +240,7 @@ async function spin(i,k,r){const T=tape,t=T.list[i];
     if(T.k)nar.addEventListener('loadedmetadata',()=>{if(T===tape)nar.currentTime=T.c[T.k][0]},{once:true});
     if(!paused){await nar.play();if(r!==run)return}drawTape();
     T.list.forEach((y,j)=>{if(j!==i&&j!==i+1)y.got=null});if(!T.list[i+1])await onward(T);const nx=T.list[i+1];if(nx&&T===tape)ready(nx).catch(()=>{})}
-  catch(e){if(r!==run||T!==tape||e?.name==='AbortError')return;if(e?.name==='NotAllowedError')return halt('Tap play once more to begin.');halt(navigator.onLine===false?'No signal, and the next part isn’t saved yet. Talks marked Saved below will play.':'The recording didn’t load. Check the connection and press play.')}}
+  catch(e){if(r!==run||T!==tape||e?.name==='AbortError')return;if(e?.name==='NotAllowedError')return halt('Tap play once more to begin.');const j=await hooks.next?.(T,i);if(r!==run||T!==tape)return;if(j>i)return spin(j,0,r);halt(navigator.onLine===false?'No signal, and the next part isn’t saved yet. Talks marked Saved below will play.':'The recording didn’t load. Check the connection and press play.')}}
 function drawTape(){const T=tape;if(!T?.c)return;const x=T.c[T.k],e=T.list[T.i],el=$('say');if(!x)return;el.textContent='';
   if(x[2]){const b=document.createElement('b');b.textContent=x[2][0];el.append(b,x[1]);ticker(x[2],e.title+T.k)}else el.textContent=x[1];el.scrollTop=0;
   const at=x[3]?{E:'Emma',G:'George'}[x[3]]+'. ':'';tell(at+(e.title[0]==='~'?'Welcome':e.title));$('title').textContent=e.talk.name;
@@ -347,11 +346,25 @@ async function kept(t,vs=voicesOf(t)){const c=await shelf();if(!c)return 0;
 async function keepTalk(t,p){const L=await filesOf(t);let d=0;const B=L.reduce((a,x)=>a+x.b,0),c=await shelf();if(!c)throw{code:'none'};
   for(const x of L){if(!(await c.match(x.url))){const b=await bytes(x.url,x.b,q=>p(d+x.b*q/100,B));await c.put(x.url,new Response(b,{headers:{'content-type':'audio/mpeg'}}))}d+=x.b;p(d,B)}}
 async function dropTalk(t){const c=await shelf();for(const r of await c.keys()){const u=new URL(r.url).pathname;if(u.includes(`/p/${t.id}/`))await c.delete(r)}}
+/* scores and prices change every day: look for new ones, and let go of the nights that have come down */
+const NEWS=['scores','market'],dirOf=(id,v)=>new URL(`p/${id}/${v}/`,location.href).pathname;
+hooks.tidy=async(c,id,v,L)=>{if(!c||!NEWS.includes(id))return;try{const d=dirOf(id,v),K=new Set(L.map(x=>d+x.f));for(const r of await c.keys()){const u=new URL(r.url).pathname;if(u.startsWith(d)&&!K.has(u))await c.delete(r)}}catch{}};
+let freshAt=0;
+async function fresh(){if(navigator.onLine===false||busyS||Date.now()-freshAt<12e5)return;freshAt=Date.now();const c=await shelf();
+  for(const id of NEWS){const t=BASE.find(x=>x.id===id);if(!t)continue;let n=0,d=0,b=0;
+    for(const v of vox(t)){if(!voicesOf(t).includes(v)&&!await c?.match(`p/${id}/${v}.json`))continue;maps[id+'/'+v]=null;try{const L=await map(id,v);n++;for(const x of L){d+=x.d;b+=x.b}}catch{}}
+    if(n)SIZE[id].splice(0,2,Math.round(d/n),Math.round(b/n)+20000)}
+  list();if(!busyS)drawOff()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});addEventListener('online',()=>{freshAt=0;fresh()});setTimeout(fresh,1200);
+/* with no signal, play what is here and step over what isn't */
+const here=async L=>{const c=await shelf(),K=[];if(c)for(const x of L)if(await c.match(x.url))K.push(x);return K};
+hooks.extra=async(t,L)=>{if(navigator.onLine!==false)return L;const K=await here(L);return K.some(x=>x.title[0]!=='~')?K:L};
+hooks.next=async(T,i)=>{const c=await shelf();if(c)for(let j=i+1;j<T.list.length;j++)if(await c.match(T.list[j].url))return j;return-1};
 const btns={};let drawn=0;
 async function drawOff(){const g=++drawn;$('off').textContent='';for(const t of BASE)btns[t.id]=shelfRow(t);
   const tot=BASE.reduce((a,t)=>a+(SIZE[t.id]?.[1]||0),0);$('saveall').textContent=`Save everything, ${MB(tot)}`;let n=0;
-  for(const t of BASE){const b=btns[t.id],k=await kept(t);if(g!==drawn)return;if(k===1){n++;mark(b,t)}else{b.textContent=k?'Finish':'Save';b.onclick=()=>one(b,t);if(vox(t).length>1)for(const v of vox(t))if(await kept(t,[v])===1){if(g!==drawn)return;b.previousSibling.lastChild.textContent+=`. ${NAR.find(n=>n[0]===v)[1]}’s reading is saved`;break}}}
-  $('saveall').hidden=n===BASE.length;if(n===BASE.length)$('offmsg').textContent='Everything is on this phone. You can turn the signal off.'}
+  for(const t of BASE){const b=btns[t.id],k=await kept(t);if(g!==drawn)return;if(k===1){n++;mark(b,t)}else{b.textContent=k?NEWS.includes(t.id)?'Update':'Finish':'Save';b.onclick=()=>one(b,t);if(vox(t).length>1)for(const v of vox(t))if(await kept(t,[v])===1){if(g!==drawn)return;b.previousSibling.lastChild.textContent+=`. ${NAR.find(n=>n[0]===v)[1]}’s reading is saved`;break}}}
+  $('saveall').hidden=n===BASE.length;if(n)$('saveall').textContent='Save the rest';$('offmsg').textContent=n===BASE.length?'Everything is on this phone. You can turn the signal off.':''}
 function mark(b,t){b.textContent='Saved';b.className='ok';b.onclick=async()=>{if(b.textContent==='Saved'){b.textContent='Remove?';setTimeout(()=>{if(b.textContent==='Remove?')b.textContent='Saved'},4000);return}await dropTalk(t);b.className='';drawOff()}}
 async function one(b,t){if(busyS)return $('offmsg').textContent='One at a time, please.';busyS=true;$('offmsg').textContent='';try{navigator.storage?.persist?.()}catch{}
   try{await keepTalk(t,(d,B)=>b.textContent=Math.min(100,Math.round(d/B*100))+'%');mark(b,t)}catch(e){b.textContent='Save';$('offmsg').textContent=e?.name==='QuotaExceededError'?'The phone is out of room for this app. Remove a talk, or free some space.':'That didn’t finish. Check the connection and try again. What has arrived so far is kept.'}busyS=false}

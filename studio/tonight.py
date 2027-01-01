@@ -2,7 +2,7 @@
   pip install kokoro-onnx openvino scipy      (ffmpeg is needed too)
   python3 studio/tonight.py scores record.json     record.json = {"date":"2026-12-31","games":[...],"src":[...]}
   python3 studio/tonight.py market record.json     record.json = {"date":"2026-12-31","spx":{"c":..,"p":..,"y":..},"dow":..,"ndq":..,"rut":..}
-It adds the night to p/<talk>/ in all four voices, drops the oldest (4 nights of scores, 10 trading days are kept),
+It adds the night to p/<talk>/ in all four voices, takes down whatever is a week old or more,
 updates the sizes in index.html, and writes one voice's copy for the Slack Tide page in Claude as slack-tide-db/*.json in the current folder
 (each file is one database document: save it at tape/<file name without .json>, the numbered pieces first and the head last)."""
 import sys,os,json,re,hashlib,subprocess,base64,datetime,numpy as np
@@ -11,7 +11,7 @@ talk,rec=sys.argv[1],json.load(open(sys.argv[2]));rec=rec.get('data',rec)
 import news
 title,items,date=news.scores(rec) if talk=='scores' else news.mday(rec)
 from voice import say,loosen,VO,SR
-KEEP={'scores':4,'market':10}[talk];K=1.25 if talk=='scores' else 1.3
+K=1.25 if talk=='scores' else 1.3
 def cap(t):
   t=re.sub(r'\b([A-Z])((?: [A-Z]\b)+)',lambda m:m.group(0).replace(' ',''),t);return t.replace('The S and P five hundred','The S&P 500').replace('Russell two thousand','Russell 2000').replace('You Conn','UConn').replace('Relia Quest','ReliaQuest')
 names=[v for v in('bf_emma','bf_isabella','bm_george','bm_lewis') if os.path.exists(f'{ROOT}/p/{talk}/{v}.json')];tonight=names[datetime.date.fromisoformat(date).toordinal()%len(names)]
@@ -24,10 +24,11 @@ for v in names:
   f=f"{date}-{hashlib.md5(mp3).hexdigest()[:6]}.mp3";open(f'{ROOT}/p/{talk}/{v}/{f}','wb').write(mp3)
   L=json.load(open(m));first=[x for x in L if x['t'][0]=='~'];tail=[x for x in L if x['t'][0]!='~' and 'k' not in x]
   N=sorted([{'t':title,'d':round(n/SR),'b':len(mp3),'f':f,'k':date,'c':c}]+[x for x in L if x.get('k') and x['k']!=date],key=lambda x:x['k'],reverse=True)
-  for x in N[KEEP:]+[x for x in L if x.get('k')==date]:
+  cut=(datetime.date.fromisoformat(N[0]['k'])-datetime.timedelta(days=7)).isoformat() # a night stays up for one week
+  for x in [x for x in N if x['k']<=cut]+[x for x in L if x.get('k')==date]:
     p=f"{ROOT}/p/{talk}/{v}/{x['f']}"
     if x['f']!=f and os.path.exists(p):os.remove(p)
-  json.dump(first+N[:KEEP]+tail,open(m,'w'),ensure_ascii=False,separators=(',',':'))
+  json.dump(first+[x for x in N if x['k']>cut]+tail,open(m,'w'),ensure_ascii=False,separators=(',',':'))
   if v==tonight:
     d=os.path.join(os.getcwd(),'slack-tide-db');os.makedirs(d,exist_ok=True)
     i=f"{talk}-{datetime.date.fromisoformat(date).strftime('%a').lower()}"
