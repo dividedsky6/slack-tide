@@ -208,7 +208,7 @@ const maps={};
 async function map(id,v){if(!APP){maps[id]??=race(fetch(`p/${id}.json`),25000).then(r=>r.ok?r.json():Promise.reject()).catch(e=>{maps[id]=null;throw e});return(await maps[id])[v]}const k=id+'/'+v,u=`p/${k}.json`;if(maps[k])return maps[k];const c=await shelf();
   try{const r=await race(fetch(u),c?6000:20000);if(!r.ok)throw 0;c?.put(u,r.clone()).catch(()=>{});return maps[k]=await r.json()}
   catch(e){const h=await c?.match(u).catch(()=>null);if(h)return h.json();throw e}}
-const vox=t=>t.duo?['duo']:SIZE[t.id]?.[2]||NAR.map(n=>n[0]),voicesOf=t=>{const v=vox(t);return t.duo?v:S.nar==='turns'?v:[v.includes(S.nar)?S.nar:v[0]]};
+const vox=t=>t.duo?['duo']:SIZE[t.id]?.[2]||NAR.map(n=>n[0]),CAST={bulletin:'bf_isabella',election:'bf_isabella',scores:'bm_lewis',market:'bf_emma',harbour:'bm_george',canal:'bm_lewis',train:'bf_emma',boat:'bm_george',clouds:'bf_isabella',museum:'bf_emma'},voicesOf=t=>{const v=vox(t);return t.duo||S.who==='turns'?v:[v.includes(S.who)?S.who:v.includes(CAST[t.id])?CAST[t.id]:v[0]]};
 async function listOf(t){ // the chapters of one talk in the chosen voice, or in any voice already on the phone
   const vs=voicesOf(t);let M;
   try{M=await Promise.all(vs.map(v=>map(t.id,v)))}catch(e){if(!APP)throw e;M=null;for(const[v]of NAR){try{const c=await shelf(),h=await c.match(`p/${t.id}/${v}.json`);if(h){vs.splice(0,9,v);M=[await h.json()];break}}catch{}}if(!M)throw e}
@@ -313,10 +313,10 @@ $('timer').onclick=e=>{const m=+e.target.dataset?.m;if(!m)return;S.mins=m;keep()
 const opt=(v,t)=>{const e=document.createElement('option');e.value=v;e.textContent=t;return e};
 function voices(){const sel=$('voice'),rt=$('rate');sel.textContent=rt.textContent='';sel.parentNode.hidden=!!cur.duo;rt.parentNode.hidden=false;
   if(cur.text)return txt.voices(sel,rt);
-  if(S.nar!=='turns'&&!NAR.some(n=>n[0]===S.nar))S.nar=NAR[0][0];const have=vox(cur);
-  for(const[id,n]of NAR)if(have.includes(id))sel.append(opt(id,n));if(have.length>1)sel.append(opt('turns','Taking turns'));sel.value=S.nar==='turns'&&have.length>1?'turns':voicesOf(cur)[0];
+  const have=vox(cur);
+  for(const[id,n]of NAR)if(have.includes(id))sel.append(opt(id,n));if(have.length>1)sel.append(opt('turns','Taking turns'));sel.value=S.who==='turns'&&have.length>1?'turns':voicesOf(cur)[0];
   rt.append(opt('1','As recorded'),opt('0.92','A little slower'),opt('0.85','Slower still'));rt.value=S.pace;if(rt.selectedIndex<0)rt.value=S.pace='1'}
-$('voice').onchange=e=>{if(cur.text){S.voice=e.target.value;keep();return txt.changed()}S.nar=e.target.value;keep();drawOff();if(!on||!tape)return;
+$('voice').onchange=e=>{if(cur.text){S.voice=e.target.value;keep();return txt.changed()}S.who=e.target.value;keep();drawOff();if(!on||!tape)return;
   const t=tape.list[tape.i],k=tape.k,p=paused,r=++run;nar.pause();tell('Changing voices');
   listOf(t.talk).then(L=>{if(r!==run)return;const f=x=>L.find(y=>y.title===x.title)||x;tape={...tape,url:tape.url,c:null,list:tape.list.map(x=>x.talk===t.talk?{...f(x),got:null}:x),loop:tape.loop?.map(x=>({...f(x),got:null}))};paused=p;spin(tape.i,k,r)}).catch(()=>halt('That voice didn’t load. Check the connection and press play.'))};
 $('rate').onchange=e=>{if(cur.text){S.rate=e.target.value;keep();return txt.changed()}S.pace=e.target.value;keep();nar.defaultPlaybackRate=nar.playbackRate=+S.pace};
@@ -342,7 +342,7 @@ function shelfRow(t){const e=document.createElement('div');e.className='row';con
 $('offabout').textContent='Save talks while you have signal. They then play here with no signal at all, in flight mode, with the screen off.';
 let busyS=false;
 const filesOf=async t=>(await listOf(t)).map(x=>x);
-async function kept(t){const c=await shelf();if(!c)return 0;const vs=voicesOf(t);
+async function kept(t,vs=voicesOf(t)){const c=await shelf();if(!c)return 0;
   try{const M=[];for(const v of vs){const r=await c.match(`p/${t.id}/${v}.json`);if(!r)return 0;M.push(await r.json())}
     const K=new Set((await c.keys()).map(r=>new URL(r.url).pathname));const want=M[0].map((_,j)=>`p/${t.id}/${vs[j%vs.length]}/${M[j%vs.length][j].f}`);
     return want.filter(u=>K.has(new URL(u,location.href).pathname)).length/want.length}catch{return 0}}
@@ -352,7 +352,7 @@ async function dropTalk(t){const c=await shelf();for(const r of await c.keys()){
 const btns={};let drawn=0;
 async function drawOff(){const g=++drawn;$('off').textContent='';for(const t of BASE)btns[t.id]=shelfRow(t);
   const tot=BASE.reduce((a,t)=>a+(SIZE[t.id]?.[1]||0),0);$('saveall').textContent=`Save everything, ${MB(tot)}`;let n=0;
-  for(const t of BASE){const b=btns[t.id],k=await kept(t);if(g!==drawn)return;if(k===1){n++;mark(b,t)}else{b.textContent=k?'Finish':'Save';b.onclick=()=>one(b,t)}}
+  for(const t of BASE){const b=btns[t.id],k=await kept(t);if(g!==drawn)return;if(k===1){n++;mark(b,t)}else{b.textContent=k?'Finish':'Save';b.onclick=()=>one(b,t);if(vox(t).length>1)for(const v of vox(t))if(await kept(t,[v])===1){if(g!==drawn)return;b.previousSibling.lastChild.textContent+=`. ${NAR.find(n=>n[0]===v)[1]}’s reading is saved`;break}}}
   $('saveall').hidden=n===BASE.length;if(n===BASE.length)$('offmsg').textContent='Everything is on this phone. You can turn the signal off.'}
 function mark(b,t){b.textContent='Saved';b.className='ok';b.onclick=async()=>{if(b.textContent==='Saved'){b.textContent='Remove?';setTimeout(()=>{if(b.textContent==='Remove?')b.textContent='Saved'},4000);return}await dropTalk(t);b.className='';drawOff()}}
 async function one(b,t){if(busyS)return $('offmsg').textContent='One at a time, please.';busyS=true;$('offmsg').textContent='';try{navigator.storage?.persist?.()}catch{}
